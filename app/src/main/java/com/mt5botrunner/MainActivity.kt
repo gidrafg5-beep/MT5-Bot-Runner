@@ -1,7 +1,9 @@
 package com.mt5botrunner
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
@@ -16,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,12 +41,27 @@ private fun displayName(context: Context, uri: Uri): String? {
     }
 }
 
+private fun gb(bytes: Long): String =
+    String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+
 @Composable
 private fun RunnerHome() {
     val context = LocalContext.current
     val preferences = remember(context) {
         context.getSharedPreferences("ea_library", Context.MODE_PRIVATE)
     }
+    val memoryInfo = remember(context) {
+        ActivityManager.MemoryInfo().also { info ->
+            (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+                .getMemoryInfo(info)
+        }
+    }
+    val glVersion = remember(context) {
+        val raw = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+            .deviceConfigurationInfo.reqGlEsVersion
+        "${raw shr 16}.${raw and 0xffff}"
+    }
+
     var selectedUri by remember {
         mutableStateOf(preferences.getString("selected_ea_uri", null)?.let(Uri::parse))
     }
@@ -101,11 +119,15 @@ private fun RunnerHome() {
                 Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Your phone", style = MaterialTheme.typography.titleLarge)
-                Text("Redmi A5 • Android 15 • 4 GB RAM")
+                Text("Device diagnostics", style = MaterialTheme.typography.titleLarge)
+                Text("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                Text("Processor ABI: ${Build.SUPPORTED_ABIS.joinToString()}")
+                Text("Hardware: ${Build.HARDWARE}")
+                Text("Total memory: ${gb(memoryInfo.totalMem)}")
+                Text("Available memory now: ${gb(memoryInfo.availMem)}")
+                Text("OpenGL ES: $glVersion")
                 Text(
-                    "We are checking whether a compatible MT5 runtime is practical on this hardware. " +
-                        "The Android app can be developed independently of that runtime."
+                    "These readings help assess compatibility. OpenGL ES is not the same as Vulkan support."
                 )
             }
         }
@@ -128,6 +150,14 @@ private fun RunnerHome() {
                 if (selectedUri != null) {
                     OutlinedButton(
                         onClick = {
+                            selectedUri?.let { uri ->
+                                try {
+                                    context.contentResolver.releasePersistableUriPermission(
+                                        uri,
+                                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    )
+                                } catch (_: SecurityException) { }
+                            }
                             selectedUri = null
                             selectedName = "No file selected"
                             preferences.edit()
