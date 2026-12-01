@@ -1,8 +1,11 @@
 package com.mt5botrunner
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,70 +23,61 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun RunnerHome() {
-    var broker by remember { mutableStateOf("Deriv") }
-    var server by remember { mutableStateOf("") }
-    var accountLogin by remember { mutableStateOf("") }
-    var bridgeAddress by remember { mutableStateOf("") }
-    var symbol by remember { mutableStateOf("XAUUSD") }
-    var timeframe by remember { mutableStateOf("M5") }
-    var risk by remember { mutableStateOf("0.5") }
-    var feedback by remember { mutableStateOf("Connection is not configured.") }
+    var selectedEa by remember { mutableStateOf<Uri?>(null) }
+    var feedback by remember { mutableStateOf("No EA file selected yet.") }
+
+    val eaPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        selectedEa = uri
+        feedback = if (uri == null) {
+            "File selection cancelled."
+        } else {
+            "EA file selected. It has NOT been executed."
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("MT5 Bot Runner", style = MaterialTheme.typography.headlineMedium)
-        Text("Configure your MT5 setup from your phone.")
+        Text("On-device Expert Advisor project")
 
         Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Connection setup", style = MaterialTheme.typography.titleLarge)
-                Text("Status: Not connected", color = MaterialTheme.colorScheme.error)
-                OutlinedTextField(
-                    value = broker,
-                    onValueChange = { broker = it },
-                    label = { Text("Broker") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = server,
-                    onValueChange = { server = it },
-                    label = { Text("MT5 server name (from Deriv)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = accountLogin,
-                    onValueChange = { accountLogin = it },
-                    label = { Text("MT5 account number (optional for setup)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = bridgeAddress,
-                    onValueChange = { bridgeAddress = it },
-                    label = { Text("Secure VPS bridge address (not available yet)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Your phone", style = MaterialTheme.typography.titleLarge)
+                Text("Redmi A5 • Android 15 • 4 GB RAM")
                 Text(
-                    "This is a setup form only. A secure bridge service must be built and hosted before this app can connect to MT5.",
-                    style = MaterialTheme.typography.bodySmall
+                    "We will test carefully whether an on-device MT5 runtime is practical on this hardware. " +
+                        "The app itself can be developed independently of that runtime."
                 )
+            }
+        }
+
+        Card {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("EA file library", style = MaterialTheme.typography.titleLarge)
+                Text("Choose an existing Expert Advisor file from your phone.")
                 Button(
-                    onClick = {
-                        feedback = when {
-                            server.isBlank() -> "Enter the exact MT5 server name shown in your Deriv account."
-                            else -> "Details noted on this screen only. No connection has been made or saved."
-                        }
-                    },
+                    onClick = { eaPicker.launch(arrayOf("*/*")) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Check setup details") }
-                Text(feedback, style = MaterialTheme.typography.bodyMedium)
+                ) {
+                    Text("Choose .ex5 or .mq5 file")
+                }
                 Text(
-                    "Never enter your Deriv password or investor password in this starter app.",
+                    selectedEa?.lastPathSegment ?: "No file selected",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(feedback, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Importing a file only selects it. This build does not compile or execute EAs yet.",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -91,43 +85,33 @@ private fun RunnerHome() {
         }
 
         Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Bot configuration", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(
-                    value = symbol,
-                    onValueChange = { symbol = it },
-                    label = { Text("Trading symbol") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Runtime status", style = MaterialTheme.typography.titleLarge)
+                Text("Not available yet", color = MaterialTheme.colorScheme.error)
+                Text(
+                    "The next technical milestone is testing whether a compatible MT5 desktop terminal " +
+                        "can run on this Android device. Wine/Winlator compatibility is experimental; " +
+                        "successful installation would not guarantee reliable automated trading."
                 )
-                OutlinedTextField(
-                    value = timeframe,
-                    onValueChange = { timeframe = it },
-                    label = { Text("Timeframe") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = risk,
-                    onValueChange = { risk = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
-                    label = { Text("Risk per trade (%)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                Text("Requested setup: XAUUSD, M5, 0.5% risk. These fields do not place trades.")
-                Text("EA strategy source in the repository: EMA 20/50/200, RSI and ADX filters, ATR stop loss.")
             }
         }
 
         Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("What is still needed", style = MaterialTheme.typography.titleLarge)
-                Text("1. A Windows MT5 terminal or Windows VPS to run the Expert Advisor.")
-                Text("2. A separately developed, secured bridge service.")
-                Text("3. Testing with a Deriv demo account before any live use.")
-                Text("The official MT5 Android app does not run desktop Expert Advisors. This app does not currently connect to a trading server or control a VPS.")
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Trading safety", style = MaterialTheme.typography.titleLarge)
+                Text("• No live trades can be placed by this build.")
+                Text("• Never enter your Deriv password into this prototype.")
+                Text("• Any future runner must include demo testing, risk limits, and a clear stop control.")
+                Text("• Phone sleep, heat, battery limits, and internet interruptions must be tested.")
             }
         }
-        Text("MT5 Bot Runner • Starter build")
+
+        Text("MT5 Bot Runner • On-device development build")
     }
 }
