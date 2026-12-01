@@ -74,7 +74,7 @@ private fun api(base:String,token:String,command:String?=null):JSONObject {
   }}
   OutlinedTextField(address,{address=it},Modifier.fillMaxWidth(),label={Text("Laptop Tailscale URL")},placeholder={Text("http://100.x.x.x:8765")},singleLine=true)
   OutlinedTextField(token,{token=it},Modifier.fillMaxWidth(),label={Text("Private bridge token")},singleLine=true)
-  Button(onClick={prefs.edit().putString("address",address.trim()).putString("token",token.trim()).apply();message="Connection details saved on this phone."},Modifier.fillMaxWidth()){Text("SAVE CONNECTION")}
+  Button(onClick={prefs.edit().putString("address",address.trim()).putString("token",token.trim()).apply();message="Connection details saved on this phone."},modifier=Modifier.fillMaxWidth()){Text("SAVE CONNECTION")}
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
    Button(onClick={scope.launch{send("START")}},enabled=!busy,modifier=Modifier.weight(1f)){Text("START BOT")}
    OutlinedButton(onClick={scope.launch{send("STOP")}},enabled=!busy,modifier=Modifier.weight(1f)){Text("STOP NEW TRADES")}
